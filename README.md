@@ -6,9 +6,16 @@
     <a href="#产品能做什么">产品能力</a> ·
     <a href="#开始使用">开始使用</a> ·
     <a href="#面向开发者">开发接入</a> ·
-    <a href="docs/development.md">开发与部署文档</a>
+    <a href="docs/development.md">开发与部署文档</a> ·
+    <a href="docs/ai-development.md">AI Friendly Document</a>
   </p>
 </div>
+
+**关键词 / Keywords**：制造 ERP、开源 ERP、MES、生产管理、BOM、物料需求计划、库存管理、采购管理、销售订单、车间报工、生产执行、Java 21、Spring Boot、MyBatis-Plus、MySQL、Redis、Flyway、WebSocket、Spring AI、Manufacturing ERP, MES, Production Management, Inventory Management, Purchase Order, Sales Order, BOM, Workshop Reporting, Java 21, Spring Boot
+
+> **项目简介**：ORIGIN ERP（原点智造）是可自部署的制造业务系统后端，覆盖销售订单、BOM 与生产计划、采购到货、库存流转、现场报工和待办协同；服务端采用 Java 21、Spring Boot、MyBatis-Plus、MySQL、Redis、Flyway 与 Spring AI。
+
+> **AI Friendly Document**：本项目提供面向 AI Agent / CodeBuddy 的后端开发入口文档 [docs/ai-development.md](docs/ai-development.md)，包含机器可读上下文、任务路由、DO/DON'T 硬规则、排障决策树、验证清单与提示模板；配套项目级 Skill 位于 `.codebuddy/skills/origin-erp-backend-dev/SKILL.md`。
 
 ## 产品定位
 
@@ -73,27 +80,6 @@ flowchart LR
 | [Mobile 作业端](https://github.com/weigu2700-cell/ORIGIN-ERP-Moblie) | 手机和 PDA 现场操作                | 扫码、库存查询、领料、报工与出入库         |
 
 Web 与移动端共享后端账号、权限和业务数据。移动端是员工现场作业入口；小程序构建目标服务于这一场景，对外客户订货商城另行规划。
-
-### 产品界面
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/home.png" alt="原点智造业务工作台" /></td>
-    <td width="50%"><img src="docs/screenshots/sales-order.png" alt="销售订单及业务状态" /></td>
-  </tr>
-  <tr>
-    <td align="center">查看待办与业务进度</td>
-    <td align="center">围绕订单组织协作</td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/bom.png" alt="多级 BOM 与物料需求" /></td>
-    <td><img src="docs/screenshots/notification.png" alt="通知发布与收件人配置" /></td>
-  </tr>
-  <tr>
-    <td align="center">从产品结构展开物料需求</td>
-    <td align="center">把后续工作交给对应处理人</td>
-  </tr>
-</table>
 
 ## 当前交付与部署方式
 
@@ -166,6 +152,16 @@ export AI_API_KEY='<model-api-key>'
 
 ## 面向开发者
 
+### 二次开发说明
+
+二次开发从现有单据、权限和库存模型起步，不另建一套账号，也不绕过领域服务直接写业务表：
+
+1. 先确定业务归属模块：主数据 `master`、销售 `sales`、采购 `purchase`、生产 `production`、库存 `inventory`、协同 `eip`、AI `ai`。
+2. 沿 `controller → service → mapper → entity` 扩展；请求/响应分别使用 `*Dto` / `*Vo`，权限码放在 Service 接口，跨表写操作使用事务。
+3. 表结构变化新增 Flyway 版本；已执行脚本不可改写，平台库、租户库与 single 库分轨维护。
+4. 保留状态机与库存边界：可用量 = 在库 − 预留，实际出入库由确认动作触发，AI 只准备提案、不替代审批。
+5. 用 `./mvnw test`、`./mvnw clean package` 和本机 API 冒烟验证。需要 AI 协同开发时先读 [AI Friendly Document](docs/ai-development.md)，项目级 CodeBuddy skill 位于 `.codebuddy/skills/origin-erp-backend-dev/SKILL.md`。
+
 ### 架构与扩展入口
 
 服务端采用模块化单体，Java 21、Spring Boot、MyBatis-Plus、MySQL 与 Redis 构成业务运行基础；Flyway 管理数据库版本，WebSocket 承担实时通知，Spring AI 接入模型与业务工具。具体依赖以 [pom.xml](pom.xml) 为准。
@@ -201,13 +197,15 @@ python3 sql/platform/test_tenants.py
 
 ## 文档导航
 
-| 文档                                                 | 内容                                   |
-| ---------------------------------------------------- | -------------------------------------- |
-| [开发与部署参考](docs/development.md)                | 配置、接口、缓存、通知、AI 与发布细节  |
-| [数据库初始化](sql/bootstrap/README.md)              | 单组织 seed、默认账号、执行顺序与验收  |
-| [Flyway 与租户维护](docs/plans/tenancy-t3-flyway.md) | 新库开通、旧库接管、逐库升级、失败恢复 |
-| [缓存与异步隔离](docs/plans/tenancy-t4-isolation.md) | Redis、通知、WebSocket、AI 的组织边界  |
-| [AI 模块](docs/ai-architecture.md)                   | 工具、确认动作、对话记忆和当前范围     |
+| 文档                                                                                   | 内容                                              |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| [开发与部署参考](docs/development.md)                                                  | 配置、接口、缓存、通知、AI 与发布细节             |
+| [AI Friendly Document（后端）](docs/ai-development.md)                                 | AI Agent 入口：机器可读上下文、任务路由、硬规则与验证清单 |
+| [项目级后端 Skill](.codebuddy/skills/origin-erp-backend-dev/SKILL.md)                  | CodeBuddy 详细工作流、参考资源与防护规则         |
+| [数据库初始化](sql/bootstrap/README.md)                                                | 单组织 seed、默认账号、执行顺序与验收            |
+| [Flyway 与租户维护](docs/plans/tenancy-t3-flyway.md)                                   | 新库开通、旧库接管、逐库升级、失败恢复           |
+| [缓存与异步隔离](docs/plans/tenancy-t4-isolation.md)                                   | Redis、通知、WebSocket、AI 的组织边界            |
+| [AI 模块](docs/ai-architecture.md)                                                     | 工具、确认动作、对话记忆和当前范围               |
 
 ## 产品演进与参与
 
