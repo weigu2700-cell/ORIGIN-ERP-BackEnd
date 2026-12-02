@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.smart.erp.common.sequence.BusinessNoGenerator;
 import org.smart.erp.eip.service.NotificationPublisher;
 import org.smart.erp.master.mapper.MaterialMapper;
+import org.smart.erp.master.mapper.MaterialSupplierMapper;
 import org.smart.erp.master.mapper.SupplierMapper;
 import org.smart.erp.purchase.dto.PurchaseInStockAddDto;
 import org.smart.erp.purchase.entity.PurchaseOrder;
@@ -38,6 +39,8 @@ class PurchaseOrderServiceImplTests {
     @Mock
     private MaterialMapper materialMapper;
     @Mock
+    private MaterialSupplierMapper materialSupplierMapper;
+    @Mock
     private SupplierMapper supplierMapper;
     @Mock
     private PurchaseInStockService purchaseInStockService;
@@ -49,7 +52,7 @@ class PurchaseOrderServiceImplTests {
     @BeforeEach
     void setUp() {
         service = new PurchaseOrderServiceImpl(businessNoGenerator, purchaseOrderMapper, purchaseDemandMapper,
-                materialMapper, supplierMapper, purchaseInStockService, notificationPublisher);
+                materialMapper, materialSupplierMapper, supplierMapper, purchaseInStockService, notificationPublisher);
     }
 
     @Test
@@ -80,5 +83,22 @@ class PurchaseOrderServiceImplTests {
         assertThat(dto.getUnitPrice()).isEqualByComparingTo("12.50");
         assertThat(dto.getTotalAmount()).isEqualByComparingTo("37.50");
         assertThat(dto.getDeliveryDate()).isEqualTo(order.getExpectedDeliveryDate());
+    }
+
+    @Test
+    void fullReceiptUpdatesQuantityAndDeliveryTimeTogether() {
+        PurchaseOrder order = new PurchaseOrder();
+        order.setId(9L);
+        order.setPurchaseOrderNo("PO-009");
+        order.setStatus(PurchaseOrderStatus.SHIPPED);
+        order.setPlannedQuantity(new BigDecimal("12"));
+        when(purchaseOrderMapper.selectById(9L)).thenReturn(order);
+        when(purchaseOrderMapper.updateById(order)).thenReturn(1);
+
+        service.receivePurchaseOrder(9L);
+
+        assertThat(order.getStatus()).isEqualTo(PurchaseOrderStatus.RECEIVED);
+        assertThat(order.getCompleteQuantity()).isEqualByComparingTo("12");
+        assertThat(order.getActualDeliveryDate()).isNotNull();
     }
 }

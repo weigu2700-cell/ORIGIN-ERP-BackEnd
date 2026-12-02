@@ -62,6 +62,8 @@ public class AiActionServiceImpl implements AiActionService {
             throw new BusinessException(400, "采购订单信息不完整，暂时无法审核");
         }
 
+        var totalAmount = purchaseOrder.getTotalAmount();
+        String amount = totalAmount == null ? "" : "（订单金额 ¥" + totalAmount.toPlainString() + "）";
         return new AiActionProposal(
                 AiActionType.APPROVE_PURCHASE_ORDER,
                 purchaseOrder.getId(),
@@ -69,7 +71,7 @@ public class AiActionServiceImpl implements AiActionService {
                 purchaseOrder.getVersion(),
                 "审批采购订单 " + purchaseOrder.getPurchaseOrderNo(),
                 "确认后将审批采购订单 " + purchaseOrder.getPurchaseOrderNo()
-                        + "，并自动生成采购入库单。"
+                        + amount + "，并自动生成采购入库单。"
         );
     }
 
@@ -129,6 +131,16 @@ public class AiActionServiceImpl implements AiActionService {
 
     @Override
     public void executePendingAction(String token, Long userId) {
+        resolvePendingAction(token, userId, false);
+    }
+
+    @Override
+    public void cancelPendingAction(String token, Long userId) {
+        resolvePendingAction(token, userId, true);
+    }
+
+    // 确认与撤销共享同一把锁，避免同时消费待确认令牌。
+    private void resolvePendingAction(String token, Long userId, boolean cancel) {
         validateToken(token);
         if (userId == null) {
             throw new BusinessException(401, "未认证或登录已失效");
@@ -162,8 +174,10 @@ public class AiActionServiceImpl implements AiActionService {
                 throw new BusinessException(409, "该操作已处理，请勿重复确认");
             }
 
-            execute(pendingAction, redisKey);
-            // 只在业务执行成功后消费 token；瞬时故障时用户仍可在有效期内重试。
+            if (!cancel) {
+                execute(pendingAction, redisKey);
+            }
+            // 撤销或执行成功后消费 token；执行故障时仍可在有效期内重试。
             operationString.delete(redisKey);
         } finally {
             operationString.executeScript(RELEASE_LOCK, List.of(lockKey), lockOwner);

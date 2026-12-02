@@ -18,4 +18,6 @@ public interface AiActionService {
     );
 
     void executePendingAction(String token, Long userId);
+
+    void cancelPendingAction(String token, Long userId);
 }

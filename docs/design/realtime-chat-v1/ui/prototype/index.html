@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>员工实时聊天 V1 · 页面设计原型</title>
+<link rel="stylesheet" href="common.css">
+<style>body{display:grid;place-items:center;min-height:100vh}
+.card{width:min(760px,92vw);background:#fff;border-radius:20px;padding:34px;box-shadow:0 10px 40px rgba(24,56,75,.12)}
+h1{font-size:24px}.sub{color:var(--muted);margin:6px 0 22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+a.tile{display:block;border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:inherit}
+a.tile:hover{border-color:var(--brand);background:var(--brand-soft)}a.tile b{display:block;font-size:16px;margin-bottom:4px}a.tile span{color:var(--muted);font-size:13px}
+.note{margin-top:20px;padding:12px 14px;background:#fbf0d9;color:#8a5d0b;border-radius:10px;font-size:13px}</style></head>
+<body><div class="card"><h1>员工实时聊天 V1 · 页面设计原型</h1>
+<p class="sub">Web 端与移动端的可点击原型。全部为模拟数据，未连接后端；接口尚未实现。</p>
+<div class="grid"><a class="tile" href="web.html"><b>Web 端</b><span>三栏布局：会话列表 · 聊天 · 群信息；含建群、成员管理、文件上传状态</span></a>
+<a class="tile" href="mobile.html"><b>移动端（可点击）</b><span>iPhone 画幅，单手操作；左侧可跳转到各评审状态</span></a>
+<a class="tile" href="mobile.html#board"><b>移动端看板</b><span>14 个关键状态一屏总览，便于评审</span></a>
+<a class="tile" href="web.html#conv=110003&info=1&dialog=new&mode=group&sel=80003,80004&name=十一月交付协调"><b>Web 端：建群对话框</b><span>直达一个典型状态</span></a></div>
+<div class="note">页面状态可通过 URL hash 直达，例如 <code>web.html#conv=110001&amp;info=1&amp;net=offline</code>；参数见 design-spec.md 附录。</div></div></body></html>

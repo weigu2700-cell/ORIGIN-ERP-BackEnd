@@ -27,6 +27,8 @@ public class NotificationVo {
 
 	private Boolean isRead;
 
+	private Integer groupCount;
+
 	private LocalDateTime readTime;
 
 	private LocalDateTime createTime;

@@ -93,13 +93,13 @@ class TenantAsyncDatabaseTests {
         var factory=new MybatisSqlSessionFactoryBean();factory.setDataSource(routing);factory.setConfiguration(new MybatisConfiguration());
         factory.setGlobalConfig(new GlobalConfig().setMetaObjectHandler(new MyMetaObjectHandler()));
         var sessionFactory=factory.getObject();
-        for(var mapper:List.of(NotificationPublishMapper.class,NotificationMapper.class,AiConversationMapper.class,AiMessageMapper.class)) sessionFactory.getConfiguration().addMapper(mapper);
+        for(var mapper:List.of(NotificationPublishMapper.class,NotificationMapper.class,AiConversationMapper.class,AiMessageMapper.class,org.smart.erp.system.mapper.UserMapper.class)) sessionFactory.getConfiguration().addMapper(mapper);
         sql=new SqlSessionTemplate(sessionFactory);
         conversations=new AiConversationServiceImpl(new CurrentUserImpl(),sql.getMapper(AiConversationMapper.class));
         messages=new AiMessageServiceImpl(conversations,sql.getMapper(AiMessageMapper.class));
         var sockets=new WebSocketSessionManager(executor);aSocket=socket("a");bSocket=socket("b");sockets.addSession("a",80001L,aSocket);sockets.addSession("b",80001L,bSocket);
         var gateway=new WebSocketNotificationPushGateway(sockets,new ObjectMapper().registerModule(new JavaTimeModule()));
-        var persistence=new NotificationPersistenceServiceImpl(sql.getMapper(NotificationPublishMapper.class),sql.getMapper(NotificationMapper.class),new NotificationConverter(),gateway,executor);
+        var persistence=new NotificationPersistenceServiceImpl(sql.getMapper(NotificationPublishMapper.class),sql.getMapper(NotificationMapper.class),new NotificationConverter(),gateway,executor,sql.getMapper(org.smart.erp.system.mapper.UserMapper.class));
         var proxy=new ProxyFactory(persistence);proxy.setProxyTargetClass(true);
         proxy.addAdvice(new TransactionInterceptor(new JdbcTransactionManager(routing),new AnnotationTransactionAttributeSource()));
         NotificationRecipientResolver recipients=selector -> new LinkedHashSet<>(new JdbcTemplate(routing).queryForList("SELECT id FROM sys_user WHERE status=1",Long.class));

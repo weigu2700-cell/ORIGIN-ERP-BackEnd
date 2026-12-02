@@ -46,6 +46,11 @@ public class NotificationConverter {
 	public NotificationVo toVo(Notification notification) {
 		NotificationVo vo = new NotificationVo();
 		BeanUtils.copyProperties(notification, vo);
+		if (notification.getGroupCount() != null && notification.getGroupCount() > 1) {
+			vo.setContent("该业务节点有 " + notification.getGroupCount() + " 条未读消息，请前往对应业务页面集中处理。");
+			vo.setBusinessId(null);
+			vo.setBusinessNo(null);
+		}
 		return vo;
 	}
 

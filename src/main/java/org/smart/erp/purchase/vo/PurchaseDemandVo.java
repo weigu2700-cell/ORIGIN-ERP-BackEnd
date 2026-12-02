@@ -16,6 +16,10 @@ public class PurchaseDemandVo {
 
     private Long materialId;
 
+    private String materialName;
+
+    private String materialCode;
+
     private BigDecimal purchaseQuantity;
 
     private PurchaseDemandSourceType sourceType;

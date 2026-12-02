@@ -485,36 +485,34 @@ public class ProductionPickingServiceImpl
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void notifyPickingForInStock(Long materialId, Long warehouseId) {
-        if (materialId == null || warehouseId == null) {
+    public void notifyPickingForInStock(Long purchaseDemandId, Long materialId, Long warehouseId) {
+        if (purchaseDemandId == null || materialId == null || warehouseId == null) {
             return;
         }
         // 仅通知“缺料、待采购入库”的领料单（与采购需求一一对应）
         List<ProductionPicking> waiting = this.list(new LambdaQueryWrapper<ProductionPicking>()
                 .eq(ProductionPicking::getMaterialId, materialId)
                 .eq(ProductionPicking::getStatus, ProductionPickingStatus.DRAFT)
-                .isNotNull(ProductionPicking::getPurchaseDemandId));
+                .eq(ProductionPicking::getPurchaseDemandId, purchaseDemandId));
         if (waiting.isEmpty()) {
             return;
         }
         BigDecimal available = availableAt(materialId, warehouseId);
         for (ProductionPicking p : waiting) {
-            BigDecimal qty = p.getPlannedQuantity(); // = 缺口量
-            BigDecimal reserveQty = qty.min(available.max(BigDecimal.ZERO));
+            BigDecimal qty = p.getPlannedQuantity();
+            // 等凑齐再预留，避免草稿反复预留同一缺口却无法领料。
+            if (available.compareTo(qty) < 0) {
+                continue;
+            }
+            materialStockService.reserveStock(materialId, warehouseId, qty,
+                    "PRODUCTION_PICKING", p.getPickingNo(), "采购入库后生产备料预留");
+            available = available.subtract(qty);
             p.setWarehouseId(warehouseId);
-            if (reserveQty.compareTo(BigDecimal.ZERO) > 0) {
-                materialStockService.reserveStock(p.getMaterialId(), warehouseId, reserveQty,
-                        "PRODUCTION_PICKING", p.getPickingNo(), "采购入库后生产备料预留");
+            p.setStatus(ProductionPickingStatus.APPROVED);
+            if (!updateById(p)) {
+                throw new BusinessException(409, "领料单更新失败，请刷新后重试");
             }
-            // 入库量足以覆盖缺口才可领料，否则继续等待后续入库
-            ProductionPickingStatus previousStatus = p.getStatus();
-            p.setStatus(reserveQty.compareTo(qty) >= 0
-                    ? ProductionPickingStatus.APPROVED : ProductionPickingStatus.DRAFT);
-            boolean updated = updateById(p);
-            if (updated && previousStatus != ProductionPickingStatus.APPROVED
-                    && p.getStatus() == ProductionPickingStatus.APPROVED) {
-                publishPickingReady(p);
-            }
+            publishPickingReady(p);
         }
     }
 

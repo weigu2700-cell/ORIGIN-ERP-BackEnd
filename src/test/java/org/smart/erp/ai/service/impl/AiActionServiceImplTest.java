@@ -93,6 +93,21 @@ class AiActionServiceImplTest {
         verify(purchaseOrderService, never()).approvePurchaseOrder(any());
     }
 
+    @Test
+    void onlyOwnerCanCancelAndCancelledTokenCannotExecute() {
+        when(operationString.setIfAbsent(eq(LOCK_KEY), org.mockito.ArgumentMatchers.anyString(), any(Duration.class))).thenReturn(true);
+        when(operationString.get(ACTION_KEY)).thenReturn(pendingAction(7L, 3), pendingAction(7L, 3), null);
+
+        assertThatThrownBy(() -> service.cancelPendingAction(TOKEN, 8L)).isInstanceOf(BusinessException.class);
+        verify(operationString, never()).delete(ACTION_KEY);
+
+        service.cancelPendingAction(TOKEN, 7L);
+        verify(operationString).delete(ACTION_KEY);
+        assertThatThrownBy(() -> service.executePendingAction(TOKEN, 7L)).isInstanceOf(BusinessException.class)
+                .hasMessage("待确认操作不存在或已过期，请重新发起");
+        verify(purchaseOrderService, never()).approvePurchaseOrder(any());
+    }
+
     private static AiPendingAction pendingAction(Long userId, Integer version) {
         return new AiPendingAction(
                 TOKEN,

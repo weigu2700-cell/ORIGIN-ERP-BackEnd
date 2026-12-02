@@ -30,4 +30,10 @@ public class AiActionController {
         aiActionService.executePendingAction(token, currentUser.getUserId());
         return Result.success();
     }
+    @PostMapping("/{token}/cancel")
+    @Operation(summary = "撤销 AI 待确认操作")
+    public Result<Void> cancel(@PathVariable String token) {
+        aiActionService.cancelPendingAction(token, currentUser.getUserId());
+        return Result.success();
+    }
 }

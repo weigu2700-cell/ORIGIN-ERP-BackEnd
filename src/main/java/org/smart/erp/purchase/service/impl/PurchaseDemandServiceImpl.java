@@ -10,6 +10,8 @@ import org.smart.erp.eip.dto.NotificationPublishDTO;
 import org.smart.erp.eip.dto.RecipientSelectorDTO;
 import org.smart.erp.eip.enums.NotificationType;
 import org.smart.erp.eip.service.NotificationPublisher;
+import org.smart.erp.master.entity.Material;
+import org.smart.erp.master.mapper.MaterialMapper;
 import org.smart.erp.purchase.dto.PurchaseDemandAddDto;
 import org.smart.erp.purchase.dto.PurchaseDemandPageDto;
 import org.smart.erp.purchase.entity.PurchaseDemand;
@@ -24,8 +26,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PurchaseDemandServiceImpl
@@ -33,16 +39,19 @@ public class PurchaseDemandServiceImpl
         implements PurchaseDemandService, PurchaseDemandInternalService {
 
     private final PurchaseDemandMapper purchaseDemandMapper;
+    private final MaterialMapper materialMapper;
     private final BusinessNoGenerator businessNoGenerator;
     private final NotificationPublisher notificationPublisher;
 
     public PurchaseDemandServiceImpl(
             PurchaseDemandMapper purchaseDemandMapper,
+            MaterialMapper materialMapper,
             BusinessNoGenerator businessNoGenerator,
             NotificationPublisher notificationPublisher
     )
     {
         this.purchaseDemandMapper = purchaseDemandMapper;
+        this.materialMapper = materialMapper;
         this.businessNoGenerator = businessNoGenerator;
         this.notificationPublisher = notificationPublisher;
     }
@@ -78,9 +87,21 @@ public class PurchaseDemandServiceImpl
      * @return 转换后的VO对象列表
      */
     private List<PurchaseDemandVo> toVoList(List<PurchaseDemand> demands) {
+        Set<Long> materialIds = demands.stream()
+                .map(PurchaseDemand::getMaterialId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, Material> materials = materialIds.isEmpty() ? Map.of()
+                : materialMapper.selectByIds(materialIds).stream()
+                        .collect(Collectors.toMap(Material::getId, Function.identity()));
         return demands.stream().map(d -> {
             PurchaseDemandVo vo = new PurchaseDemandVo();
             BeanUtils.copyProperties(d, vo);
+            Material material = d.getMaterialId() == null ? null : materials.get(d.getMaterialId());
+            if (material != null) {
+                vo.setMaterialName(material.getName());
+                vo.setMaterialCode(material.getCode());
+            }
             return vo;
         }).toList();
     }

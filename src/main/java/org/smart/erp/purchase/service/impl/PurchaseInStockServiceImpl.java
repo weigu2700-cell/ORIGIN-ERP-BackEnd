@@ -24,6 +24,7 @@ import org.smart.erp.purchase.entity.PurchaseInStock;
 import org.smart.erp.purchase.entity.PurchaseOrder;
 import org.smart.erp.purchase.enums.PurchaseInStockStatus;
 import org.smart.erp.purchase.enums.PurchaseInStockType;
+import org.smart.erp.purchase.enums.PurchaseOrderStatus;
 import org.smart.erp.purchase.mapper.PurchaseInStockMapper;
 import org.smart.erp.purchase.mapper.PurchaseOrderMapper;
 import org.smart.erp.purchase.service.PurchaseInStockService;
@@ -43,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -287,7 +289,9 @@ public class PurchaseInStockServiceImpl
             throw new BusinessException(400, violations.iterator().next().getMessage());
         }
 
-        PurchaseInStock purchaseInStock = this.getById(id);
+        // 上架同时更新库存与采购订单；行锁防止同一张入库单被并发上架两次。
+        PurchaseInStock purchaseInStock = this.getOne(new LambdaQueryWrapper<PurchaseInStock>()
+                .eq(PurchaseInStock::getId, id).last("FOR UPDATE"));
         checkNull(purchaseInStock, "入库单不存在");
 
         if (purchaseInStock.getStatus() != PurchaseInStockStatus.APPROVED) {
@@ -299,6 +303,33 @@ public class PurchaseInStockServiceImpl
         }
         if (purchaseInStock.getInQuantity() == null) {
             throw new BusinessException(400, "入库数量未填写，无法上架");
+        }
+
+        checkNull(purchaseInStock.getPurchaseOrderId(), "入库单未关联采购订单，无法上架");
+        PurchaseOrder order = purchaseOrderMapper.selectById(purchaseInStock.getPurchaseOrderId());
+        checkNull(order, "采购订单不存在，无法上架");
+        if (!Objects.equals(order.getMaterialId(), purchaseInStock.getMaterialId())) {
+            throw new BusinessException(400, "入库物料与采购订单不一致");
+        }
+        if (order.getStatus() != PurchaseOrderStatus.APPROVED && order.getStatus() != PurchaseOrderStatus.SHIPPED
+                && order.getStatus() != PurchaseOrderStatus.RECEIVED && order.getStatus() != PurchaseOrderStatus.CLOSED) {
+            throw new BusinessException(400, "采购订单状态不允许入库");
+        }
+        checkNull(order.getPlannedQuantity(), "采购订单计划数量未填写");
+        BigDecimal received = Optional.ofNullable(order.getCompleteQuantity()).orElse(BigDecimal.ZERO);
+        if (order.getStatus() == PurchaseOrderStatus.APPROVED || order.getStatus() == PurchaseOrderStatus.SHIPPED) {
+            received = received.add(purchaseInStock.getInQuantity());
+            if (received.compareTo(order.getPlannedQuantity()) > 0) {
+                throw new BusinessException(400, "累计到货数量不能超过采购订单计划数量");
+            }
+            // 仓库实际入库即确认到货，无需再逐张手动推进发货与收货。
+            order.setCompleteQuantity(received);
+            order.setStatus(received.compareTo(order.getPlannedQuantity()) == 0
+                    ? PurchaseOrderStatus.RECEIVED : PurchaseOrderStatus.SHIPPED);
+            order.setActualDeliveryDate(LocalDateTime.now());
+            if (purchaseOrderMapper.updateById(order) == 0) {
+                throw new BusinessException(409, "采购订单已被其他用户修改，请刷新后重试");
+            }
         }
 
         //仓库：优先用本次指定的，回退到入库单上已有的
@@ -329,12 +360,13 @@ public class PurchaseInStockServiceImpl
         }
         purchaseInStock.setInDate(LocalDateTime.now());
         purchaseInStock.setStatus(PurchaseInStockStatus.UPLOADED);
-        this.updateById(purchaseInStock);
-
-        // 采购入库上架后，通知对应缺料领料单可领料（指定入库仓库并预留）
-        if (purchaseInStock.getMaterialId() != null) {
-            productionPickingService.notifyPickingForInStock(purchaseInStock.getMaterialId(), warehouseId);
+        if (!this.updateById(purchaseInStock)) {
+            throw new BusinessException(409, "入库单已被其他用户修改，请刷新后重试");
         }
+
+        // 按原采购需求衔接领料，避免同物料的其他生产订单占用本次到货。
+        productionPickingService.notifyPickingForInStock(
+                order.getPurchaseDemandId(), purchaseInStock.getMaterialId(), warehouseId);
     }
 
     @Override

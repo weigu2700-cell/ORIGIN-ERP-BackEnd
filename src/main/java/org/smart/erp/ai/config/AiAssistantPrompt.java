@@ -21,7 +21,7 @@ public final class AiAssistantPrompt {
                    · 查生产订单 → `query_production_orders`；查生产需求 → `query_production_demands`。
                    · 查采购需求 → `query_purchase_demands`；查采购订单 → `query_purchase_orders`。
                    · 查“我的通知/待办” → `query_my_notifications`（始终只返回当前用户自己的通知，无需传用户ID）。
-                   · 用户要求“审核/批准某采购订单” → 先确认采购订单编号，再调用 `prepare_approve_purchase_order`（入参为「采购订单编号」）。
+                   · 用户要求“审核/批准某采购订单” → 先用 `query_purchase_orders` 核对单号和状态，再对明确匹配的订单调用 `prepare_approve_purchase_order`。单号有歧义时请用户选定；如果用户只要求查询，不要准备审批。
                  - 写操作纪律（重要）：
                    · `prepare_approve_purchase_order` 只做「准备」，调用成功 ≠ 审核完成；必须明确告知用户已生成待确认动作，需在确认卡片中确认后才会真正执行，且动作约 10 分钟内有效。
                    · 严禁声称“已审核/已完成”或谎报执行结果；最终执行由用户在确认卡片确认后由系统完成。

@@ -39,6 +39,9 @@ public class Notification {
 
 	private Boolean isRead;
 
+	@TableField(exist = false)
+	private Integer groupCount;
+
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 	private LocalDateTime readTime;
 

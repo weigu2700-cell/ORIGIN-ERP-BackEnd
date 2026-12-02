@@ -8,6 +8,7 @@ import org.smart.erp.common.sequence.BusinessNoGenerator;
 import org.smart.erp.master.entity.Material;
 import org.smart.erp.master.entity.Supplier;
 import org.smart.erp.master.mapper.MaterialMapper;
+import org.smart.erp.master.mapper.MaterialSupplierMapper;
 import org.smart.erp.master.mapper.SupplierMapper;
 import org.smart.erp.purchase.dto.PurchaseOrderAddDto;
 import org.smart.erp.purchase.dto.PurchaseOrderPageDto;
@@ -49,6 +50,7 @@ public class PurchaseOrderServiceImpl
     private final PurchaseOrderMapper purchaseOrderMapper;
     private final PurchaseDemandMapper purchaseDemandMapper;
     private final MaterialMapper materialMapper;
+    private final MaterialSupplierMapper materialSupplierMapper;
     private final SupplierMapper supplierMapper;
     private final PurchaseInStockService purchaseInStockService;
     private final NotificationPublisher notificationPublisher;
@@ -58,6 +60,7 @@ public class PurchaseOrderServiceImpl
             PurchaseOrderMapper purchaseOrderMapper,
             PurchaseDemandMapper purchaseDemandMapper,
             MaterialMapper materialMapper,
+            MaterialSupplierMapper materialSupplierMapper,
             SupplierMapper supplierMapper,
             PurchaseInStockService purchaseInStockService,
             NotificationPublisher notificationPublisher
@@ -66,6 +69,7 @@ public class PurchaseOrderServiceImpl
         this.purchaseOrderMapper = purchaseOrderMapper;
         this.purchaseDemandMapper = purchaseDemandMapper;
         this.materialMapper = materialMapper;
+        this.materialSupplierMapper = materialSupplierMapper;
         this.supplierMapper = supplierMapper;
         this.purchaseInStockService = purchaseInStockService;
         this.notificationPublisher = notificationPublisher;
@@ -213,11 +217,12 @@ public class PurchaseOrderServiceImpl
         PurchaseOrder order = new PurchaseOrder();
         order.setPurchaseDemandId(demand.getId());
         order.setMaterialId(demand.getMaterialId());
+        order.setSupplierId(materialSupplierMapper.selectDefaultSupplierId(demand.getMaterialId()));
         order.setPlannedQuantity(demand.getPurchaseQuantity());
         order.setStatus(PurchaseOrderStatus.DRAFT);
         order.setPurchaseOrderNo(businessNoGenerator.generateNo("erp:purchase:order:no", "PUR_ORD"));
         order.setOrderDate(LocalDateTime.now());
-        // 供应商 / 单价 / 预计交货日期由采购员在审批前补全
+        // 采购员在审批前确认报价、交期，并补选未匹配到的供应商。
         purchaseOrderMapper.insert(order);
 
         notificationPublisher.publish(NotificationPublishDTO.business(
@@ -339,8 +344,17 @@ public class PurchaseOrderServiceImpl
     @Transactional(rollbackFor = Exception.class)
     public void receivePurchaseOrder(Long id) {
         PurchaseOrder order = getOrderOrThrow(id);
-        transition(id, PurchaseOrderStatus.SHIPPED, PurchaseOrderStatus.RECEIVED,
-                "采购订单状态不为已发货，无法收货");
+        if (order.getStatus() != PurchaseOrderStatus.SHIPPED) {
+            throw new BusinessException(400, "采购订单状态不为已发货，无法收货");
+        }
+        // 当前收货操作按整张采购订单收货；部分收货需要单独的数量录入流程。
+        require(order.getPlannedQuantity(), "计划数量未填写，无法收货");
+        order.setCompleteQuantity(order.getPlannedQuantity());
+        order.setActualDeliveryDate(LocalDateTime.now());
+        order.setStatus(PurchaseOrderStatus.RECEIVED);
+        if (purchaseOrderMapper.updateById(order) == 0) {
+            throw new BusinessException(409, "采购订单已被其他用户修改，请刷新后重试");
+        }
         notificationPublisher.publish(NotificationPublishDTO.business(
                 NotificationType.BUSINESS,
                 "采购订单已收货",

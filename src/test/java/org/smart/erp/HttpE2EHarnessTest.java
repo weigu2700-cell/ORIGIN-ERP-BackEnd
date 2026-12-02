@@ -8,6 +8,10 @@ import java.nio.charset.StandardCharsets;
 import org.smart.erp.ai.service.AiActionService;
 import org.smart.erp.ai.model.AiActionProposal;
 import org.smart.erp.ai.enums.AiActionType;
+import org.smart.erp.ai.service.AiConversationService;
+import org.smart.erp.common.security.LoginUser;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -58,6 +62,7 @@ class HttpE2EHarnessTest extends org.smart.erp.support.MySqlIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     @Autowired AiActionService aiActionService;
+    @Autowired AiConversationService aiConversationService;
 
     @Test
     void runPytestAgainstRealServer() throws Exception {
@@ -104,10 +109,28 @@ class HttpE2EHarnessTest extends org.smart.erp.support.MySqlIntegrationTest {
         jdbc.update("INSERT INTO prd_production_picking(id,picking_no,production_order_id,material_id,warehouse_id,planned_quantity,actual_quantity,status,create_time) VALUES(9003,'E2E-DRAFT-PICK',9002,11,21,1,0,0,NOW())");
         jdbc.update("INSERT INTO pur_purchase_demand(id,purchase_demand_no,material_id,purchase_quantity,source_type,source_no,status,create_time) VALUES(9005,'E2E-AI-DEMAND',11,1,1,'E2E-AI',1,NOW())");
         jdbc.update("INSERT INTO pur_purchase_order(id,purchase_order_no,purchase_demand_id,material_id,supplier_id,planned_quantity,unit_price,total_amount,order_date,expected_delivery_date,status,create_time,version) VALUES(9006,'E2E-AI-ORDER',9005,11,41,1,5,5,NOW(),NOW(),0,NOW(),0)");
-        String actionToken = aiActionService.createPendingAction(java.util.List.of(new AiActionProposal(
-                AiActionType.APPROVE_PURCHASE_ORDER, 9006L, "E2E-AI-ORDER", 0, "approve", "test approval")), 1L, 1L).getFirst().token();
+        String actionToken;
+        // The action requires a real conversation owned by the signed-in test user.
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                new LoginUser(1L, "e2e_admin"), null, java.util.List.of()));
+        SecurityContextHolder.setContext(context);
+        try {
+            Long conversationId = aiConversationService.addConversation().conversationId();
+            actionToken = aiActionService.createPendingAction(java.util.List.of(new AiActionProposal(
+                    AiActionType.APPROVE_PURCHASE_ORDER, 9006L, "E2E-AI-ORDER", 0, "approve", "test approval")),
+                    1L, conversationId).getFirst().token();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
         Path project = root.resolve("origin-erp-tests");
         String suite = System.getProperty("erp.e2e.suite", "all");
+        if (!suite.equals("api")) {
+            // Product pages are registered from menus after login.
+            for (String statement : Files.readString(Path.of("sql/smart-erp/menu_init.sql")).split(";")) {
+                if (statement.stripLeading().startsWith("INSERT INTO sys_menu")) jdbc.execute(statement);
+            }
+        }
         var command = new java.util.ArrayList<>(java.util.List.of(project.resolve(".venv/bin/python").toString(),"-m","pytest","-v","--junitxml=reports/http-e2e/junit.xml","--tracing=retain-on-failure","--screenshot=only-on-failure","--output=reports/http-e2e/browser"));
         command.add(suite.equals("api")?"http_tests/api":suite.equals("browser")?"http_tests/browser":"http_tests");
         Path log = project.resolve("reports/http-e2e/pytest.log");

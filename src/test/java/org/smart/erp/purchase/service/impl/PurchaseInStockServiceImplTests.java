@@ -19,8 +19,10 @@ import org.smart.erp.purchase.dto.PurchaseInStockUploadDto;
 import org.smart.erp.purchase.dto.PurchaseInStockAddDto;
 import org.smart.erp.purchase.dto.PurchaseInStockPageDto;
 import org.smart.erp.purchase.entity.PurchaseInStock;
+import org.smart.erp.purchase.entity.PurchaseOrder;
 import org.smart.erp.purchase.enums.PurchaseInStockStatus;
 import org.smart.erp.purchase.enums.PurchaseInStockType;
+import org.smart.erp.purchase.enums.PurchaseOrderStatus;
 import org.smart.erp.purchase.mapper.PurchaseOrderMapper;
 import org.smart.erp.purchase.vo.PurchaseInStockVo;
 import org.smart.erp.eip.dto.NotificationPublishDTO;
@@ -138,29 +140,45 @@ class PurchaseInStockServiceImplTests {
 	@Test
 	void uploadUsesRequestedWarehouseThenUpdatesStatusAndNotifiesPicking() {
 		PurchaseInStock stock = approvedStock();
+		stock.setPurchaseOrderId(2L);
+		PurchaseOrder order = new PurchaseOrder();
+		order.setPurchaseDemandId(3L);
+		order.setMaterialId(11L);
+		order.setPlannedQuantity(new BigDecimal("3"));
+		order.setStatus(PurchaseOrderStatus.APPROVED);
+		when(purchaseOrderMapper.selectById(2L)).thenReturn(order);
+		when(purchaseOrderMapper.updateById(order)).thenReturn(1);
 		PurchaseInStockUploadDto dto = uploadDto(22L);
 		when(validator.validate(dto)).thenReturn(Set.of());
-		doReturn(stock).when(service).getById(1L);
+		doReturn(stock).when(service).getOne(any());
 		doReturn(true).when(service).updateById(any(PurchaseInStock.class));
 
 		service.uploadPurchaseInStock(1L, dto);
 
 		verify(materialStockService).inboundStock(11L, 22L, new BigDecimal("3"), "PURCHASE_IN_STOCK", "PI-001",
 				"采购入库上架");
-		verify(productionPickingService).notifyPickingForInStock(11L, 22L);
+		verify(productionPickingService).notifyPickingForInStock(3L, 11L, 22L);
 		verify(service).updateById(stock);
 		assertThat(stock.getWarehouseId()).isEqualTo(22L);
 		assertThat(stock.getStatus()).isEqualTo(PurchaseInStockStatus.UPLOADED);
 		assertThat(stock.getStorageLocation()).isEqualTo("A-01");
 		assertThat(stock.getInDate()).isNotNull();
+		assertThat(order.getStatus()).isEqualTo(PurchaseOrderStatus.RECEIVED);
+		assertThat(order.getCompleteQuantity()).isEqualByComparingTo("3");
 	}
 
 	@Test
 	void uploadStopsBeforeStatusAndNotificationWhenInventoryInboundFails() {
 		PurchaseInStock stock = approvedStock();
+		stock.setPurchaseOrderId(2L);
+		PurchaseOrder order = new PurchaseOrder();
+		order.setMaterialId(11L);
+		order.setPlannedQuantity(new BigDecimal("3"));
+		order.setStatus(PurchaseOrderStatus.RECEIVED);
+		when(purchaseOrderMapper.selectById(2L)).thenReturn(order);
 		PurchaseInStockUploadDto dto = uploadDto(null);
 		when(validator.validate(dto)).thenReturn(Set.of());
-		doReturn(stock).when(service).getById(1L);
+		doReturn(stock).when(service).getOne(any());
 		doThrow(new BusinessException(409, "入库失败")).when(materialStockService)
 			.inboundStock(11L, 21L, new BigDecimal("3"), "PURCHASE_IN_STOCK", "PI-001", "采购入库上架");
 
@@ -168,7 +186,7 @@ class PurchaseInStockServiceImplTests {
 				exception -> assertThat(exception.getCode()).isEqualTo(409));
 
 		verify(service, never()).updateById(any(PurchaseInStock.class));
-		verify(productionPickingService, never()).notifyPickingForInStock(any(), any());
+		verify(productionPickingService, never()).notifyPickingForInStock(any(), any(), any());
 		assertThat(stock.getStatus()).isEqualTo(PurchaseInStockStatus.APPROVED);
 	}
 

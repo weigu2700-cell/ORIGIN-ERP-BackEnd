@@ -1,4 +1,4 @@
-package org.smart.erp.master.dto.FactoryDto;
+package org.smart.erp.master.dto.FactoryDTO;
 
 import lombok.Data;
 

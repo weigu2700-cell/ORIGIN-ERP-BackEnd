@@ -8,6 +8,9 @@ import org.smart.erp.common.sequence.BusinessNoGenerator;
 import org.smart.erp.eip.dto.NotificationPublishDTO;
 import org.smart.erp.eip.enums.NotificationType;
 import org.smart.erp.eip.service.NotificationPublisher;
+import org.smart.erp.inventory.entity.FinishWarehousing;
+import org.smart.erp.inventory.enums.FinishWarehousingStatus;
+import org.smart.erp.inventory.mapper.FinishWarehousingMapper;
 import org.smart.erp.master.entity.Material;
 import org.smart.erp.master.mapper.MaterialMapper;
 import org.smart.erp.production.dto.ProductionOrderAddDto;
@@ -55,6 +58,7 @@ public class ProductionOrderServiceImpl
     private final PurchaseDemandInternalService purchaseDemandService;
     private final PurchaseOrderService purchaseOrderService;
     private final ProductionPickingService productionPickingService;
+    private final FinishWarehousingMapper finishWarehousingMapper;
 
     public ProductionOrderServiceImpl(
             BusinessNoGenerator businessNoGenerator,
@@ -63,7 +67,8 @@ public class ProductionOrderServiceImpl
             BOMInternalService bomService,
             PurchaseDemandInternalService purchaseDemandService,
             PurchaseOrderService purchaseOrderService,
-            ProductionPickingService productionPickingService
+            ProductionPickingService productionPickingService,
+            FinishWarehousingMapper finishWarehousingMapper
     )
     {
         this.businessNoGenerator = businessNoGenerator;
@@ -73,6 +78,7 @@ public class ProductionOrderServiceImpl
         this.purchaseDemandService = purchaseDemandService;
         this.purchaseOrderService = purchaseOrderService;
         this.productionPickingService = productionPickingService;
+        this.finishWarehousingMapper = finishWarehousingMapper;
     }
 
     @Override
@@ -152,6 +158,16 @@ public class ProductionOrderServiceImpl
 
         if (StringUtils.hasText(dto.getMaterialId())) {
             queryWrapper.eq(ProductionOrder::getMaterialId, Long.valueOf(dto.getMaterialId()));
+        }
+        if (StringUtils.hasText(dto.getProductionDemandNo())) {
+            List<Long> demandIds = productionDemandMapper.selectList(new LambdaQueryWrapper<ProductionDemand>()
+                            .select(ProductionDemand::getId)
+                            .eq(ProductionDemand::getDemandNo, dto.getProductionDemandNo().trim()))
+                    .stream().map(ProductionDemand::getId).toList();
+            if (demandIds.isEmpty()) {
+                return new Page<>(dto.getPageNum(), dto.getPageSize());
+            }
+            queryWrapper.in(ProductionOrder::getProductionDemandId, demandIds);
         }
 
         Page<ProductionOrder> page = this.page(new Page<>(dto.getPageNum(), dto.getPageSize()), queryWrapper);
@@ -263,6 +279,18 @@ public class ProductionOrderServiceImpl
     @Transactional(rollbackFor = Exception.class)
     public void completeProductionOrder(Long id) {
         ProductionOrder order = getOrderOrThrow(id);
+        if (order.getStatus() != ProductionOrderStatus.IN_PROGRESS) {
+            throw new BusinessException(400, "生产单状态不为进行中，无法完成生产");
+        }
+        BigDecimal warehoused = finishWarehousingMapper.selectList(
+                        new LambdaQueryWrapper<FinishWarehousing>()
+                                .eq(FinishWarehousing::getProductionOrderId, id)
+                                .eq(FinishWarehousing::getStatus, FinishWarehousingStatus.WAREHOUSED))
+                .stream().map(FinishWarehousing::getWarehousingQuantity)
+                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (order.getPlannedQuantity() == null || warehoused.compareTo(order.getPlannedQuantity()) < 0) {
+            throw new BusinessException(400, "成品累计入库数量未达到生产计划，无法完成生产订单");
+        }
         transition(id, ProductionOrderStatus.IN_PROGRESS, ProductionOrderStatus.COMPLETED,
                 "生产单状态不为进行中，无法完成生产",
                 o -> o.setActualEndTime(LocalDateTime.now()));
@@ -304,7 +332,7 @@ public class ProductionOrderServiceImpl
                 bomService.calculateMaterialRequirementInternally(order.getMaterialId(), order.getPlannedQuantity());
 
         // 对每种净缺物料自动生成一张采购需求，并据此生成一张草稿采购订单
-        // （供应商 / 单价 / 预计交货日期由采购员在审批前补全）
+        // （有匹配的供应商时自动带出，报价和交期由采购员确认）
         String sourceNo = order.getProductionOrderNo();
         Map<Long, Long> demandIdByMaterial = new HashMap<>();
         for (MaterialRequirementVo req : requirements) {

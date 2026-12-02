@@ -170,8 +170,9 @@ public class ProductionReportServiceImpl
         if (reportQty == null || reportQty.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(400, "报工数量必须大于0");
         }
-        if (qualifiedQty == null || qualifiedQty.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BusinessException(400, "合格数量不能为空且不能为负");
+        // 完成报工需要合格品生成入库单，提前拦截无法完成的单据。
+        if (qualifiedQty == null || qualifiedQty.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException(400, "合格数量必须大于0，才能完成报工并生成入库单");
         }
         if (scrappedQty == null || scrappedQty.compareTo(BigDecimal.ZERO) < 0) {
             throw new BusinessException(400, "报废数量不能为空且不能为负");

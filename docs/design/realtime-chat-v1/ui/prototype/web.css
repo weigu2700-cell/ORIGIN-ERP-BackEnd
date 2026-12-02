@@ -1,0 +1,108 @@
+body.web{overflow:hidden;min-width:1100px}
+.app{display:grid;grid-template-columns:76px 332px 1fr;height:100vh}
+.app.with-info{grid-template-columns:76px 332px 1fr 308px}
+/* 左侧导航：沿用 Web 管理端深青菜单 */
+.rail{background:var(--brand-deep);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;color:#d6e1e6}
+.rail .logo{width:40px;height:40px;margin-bottom:12px}
+.rail button{width:60px;padding:8px 0 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#b7c8d1;position:relative}
+.rail button svg{font-size:20px}
+.rail button.on{background:rgba(242,193,106,.13);color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
+.rail button:hover{background:rgba(255,255,255,.08)}
+.rail .badge{position:absolute;top:2px;right:8px}
+.rail .me{margin-top:auto}
+/* 会话列表 */
+.list{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.list header{padding:16px 16px 8px;display:flex;align-items:center;gap:8px}
+.list h1{font-size:18px;flex:1}
+.list .add{width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;position:relative}
+.search{margin:0 16px 8px;background:#eef3f5;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px;height:34px;color:var(--muted)}
+.search input{flex:1;color:var(--ink)}
+.tabs{display:flex;gap:4px;padding:0 12px 8px;border-bottom:1px solid var(--line)}
+.tabs button{padding:4px 12px;border-radius:14px;font-size:13px;color:var(--muted)}
+.tabs button.on{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.items{overflow:auto;flex:1}
+.item{display:flex;gap:11px;padding:11px 16px;align-items:center;cursor:pointer;position:relative}
+.item:hover{background:#f5f8f9}
+.item.on{background:var(--brand-soft)}
+.item.on:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--brand)}
+.item .mid{flex:1;min-width:0}
+.item .top{display:flex;align-items:center;gap:6px}
+.item .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.item .tm{font-size:12px;color:var(--muted)}
+.item .pv{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;display:flex;gap:6px;align-items:center}
+.item .pv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.item .pin{font-size:10px;color:var(--accent);font-weight:800}
+/* 主区 */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--page)}
+.mhead{height:60px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 20px}
+.mhead .ttl{flex:1;min-width:0}
+.mhead .ttl b{font-size:16px;display:flex;gap:8px;align-items:center}
+.mhead .ttl small{color:var(--muted);font-size:12px}
+.iconbtn{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--ink);font-size:18px}
+.iconbtn:hover{background:#eef3f5}.iconbtn.on{background:var(--brand-soft);color:var(--brand)}
+.msgs{flex:1;overflow:auto;padding:8px 24px 16px;position:relative}
+.composer{background:var(--panel);border-top:1px solid var(--line);padding:10px 20px 12px;position:relative}
+.composer .tools{display:flex;gap:2px;margin-bottom:4px;position:relative}
+.composer textarea{width:100%;height:58px;resize:none;line-height:1.5}
+.composer .foot{display:flex;align-items:center;gap:10px}
+.composer .hint{color:var(--muted);font-size:12px;flex:1}
+.composer.ro{text-align:center;color:var(--muted);padding:16px;display:flex;gap:8px;justify-content:center;align-items:center}
+.pop{position:absolute;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(24,56,75,.16);padding:6px;z-index:20;min-width:250px}
+.pop button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:8px}
+.pop button:hover{background:#f1f6f8}.pop small{color:var(--muted);display:block;font-size:12px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+/* 右侧信息面板 */
+.infop{background:var(--panel);border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
+.infop .sec{padding:16px 18px;border-bottom:1px solid var(--line)}
+.infop h3{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px;display:flex;align-items:center}
+.infop h3 span{margin-left:auto}
+.hero{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:22px 18px 16px}
+.hero b{font-size:17px}.hero .name-edit{display:flex;gap:6px;align-items:center}
+.hero .name-edit button{color:var(--brand)}
+.mem{display:flex;gap:10px;align-items:center;padding:7px 0;position:relative}
+.mem .nm{flex:1;min-width:0}.mem .nm small{display:block;color:var(--muted);font-size:12px}
+.mem .acts{display:none;gap:2px}
+.mem:hover .acts{display:flex}
+.mem .acts button{font-size:12px;color:var(--brand);padding:3px 6px;border-radius:6px}
+.mem .acts button:hover{background:var(--brand-soft)}.mem .acts .rm{color:var(--bad)}
+.switch{width:38px;height:22px;border-radius:11px;background:#c9d5db;position:relative;margin-left:auto;transition:.15s}
+.switch:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.switch.on{background:var(--brand)}.switch.on:after{left:18px}
+.line{display:flex;align-items:center;padding:6px 0}
+.danger-zone{display:flex;flex-direction:column;gap:8px}
+.danger-zone .btn{width:100%}
+/* 对话框 */
+.mask{position:fixed;inset:0;background:rgba(22,38,49,.45);display:grid;place-items:center;z-index:50}
+.dlg{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column}
+.dlg.picker{width:720px;height:540px}
+.dlg.confirm{width:420px}
+.dlg .dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.dlg .dh b{font-size:16px;flex:1}
+.dlg .db{flex:1;display:flex;min-height:0}
+.dlg .df{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.dlg .df .cnt{margin-right:auto;color:var(--muted);font-size:13px}
+.pk-l{width:330px;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.pk-l .mode{display:flex;gap:4px;padding:12px 14px 0}
+.pk-l .mode button{flex:1;height:32px;border-radius:8px;background:#eef3f5;font-weight:600;color:var(--muted)}
+.pk-l .mode button.on{background:var(--brand);color:#fff}
+.pk-l .search{margin:10px 14px}
+.pk-l .ppl{overflow:auto;flex:1}
+.dept{padding:6px 16px;font-size:12px;color:var(--muted);background:#f6f9fa}
+.ct{display:flex;gap:10px;align-items:center;padding:8px 16px;cursor:pointer}
+.ct:hover{background:#f5f8f9}
+.ct .cb{width:18px;height:18px;border-radius:5px;border:1.5px solid #b7c3ca;display:grid;place-items:center;color:#fff;font-size:12px;margin-left:auto}
+.ct.sel .cb{background:var(--brand);border-color:var(--brand)}
+.ct.dis{opacity:.5;cursor:not-allowed}
+.ct small{color:var(--muted);display:block;font-size:12px}
+.pk-r{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pk-r label{font-size:13px;color:var(--muted)}
+.pk-r .field{border:1px solid var(--line);border-radius:9px;padding:8px 12px;display:flex;align-items:center}
+.pk-r .field input{flex:1}.pk-r .field small{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;flex:1;overflow:auto}
+/* 演示控制条 */
+.demo{position:fixed;left:86px;bottom:10px;background:rgba(24,56,75,.92);color:#fff;border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:12px;z-index:60}
+.demo button{padding:3px 10px;border-radius:8px;background:rgba(255,255,255,.12)}
+.demo button.on{background:var(--accent);color:#2a1d00;font-weight:700}
+body.shot .demo{display:none}
+
+.tabs.seg{margin:0 16px 8px;background:#eef3f5;border-radius:9px;padding:3px;border-bottom:0}.tabs.seg button{flex:1;border-radius:7px;font-weight:600}.tabs.seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 2px rgba(0,0,0,.08)}

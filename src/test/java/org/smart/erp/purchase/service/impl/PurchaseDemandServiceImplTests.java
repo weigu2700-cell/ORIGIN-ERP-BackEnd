@@ -7,6 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.smart.erp.common.sequence.BusinessNoGenerator;
+import org.smart.erp.master.mapper.MaterialMapper;
 import org.smart.erp.purchase.dto.PurchaseDemandAddDto;
 import org.smart.erp.purchase.entity.PurchaseDemand;
 import org.smart.erp.purchase.enums.PurchaseDemandSourceType;
@@ -33,6 +34,9 @@ class PurchaseDemandServiceImplTests {
 	private PurchaseDemandMapper purchaseDemandMapper;
 
 	@Mock
+	private MaterialMapper materialMapper;
+
+	@Mock
 	private BusinessNoGenerator businessNoGenerator;
 
 	@Mock
@@ -42,7 +46,7 @@ class PurchaseDemandServiceImplTests {
 
 	@BeforeEach
 	void setUp() {
-		service = new PurchaseDemandServiceImpl(purchaseDemandMapper, businessNoGenerator, notificationPublisher);
+		service = new PurchaseDemandServiceImpl(purchaseDemandMapper, materialMapper, businessNoGenerator, notificationPublisher);
 	}
 
 	@Test
