@@ -31,6 +31,10 @@
 
 </div>
 
+> **[Kypen ERP](https://github.com/weigu2700-cell/Kypen-ERP) 是原点智造（Origin ERP）的下一代产品。**
+>
+> Kypen 面向制造企业，正在探索如何让 AI 智能体协助计划员分析缺料影响、比较排产方案，由计划员确认关键变更。项目目前处于早期开发阶段。
+
 ---
 
 **关键词 / Keywords**：制造 ERP、开源 ERP、MES、生产管理、BOM、物料需求计划、库存管理、采购管理、销售订单、车间报工、生产执行、Java 21、Spring Boot、MyBatis-Plus、MySQL、Redis、Flyway、WebSocket、Spring AI、Manufacturing ERP, MES, Production Management, Inventory Management, Purchase Order, Sales Order, BOM, Workshop Reporting, Java 21, Spring Boot
